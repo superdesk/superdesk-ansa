@@ -5,6 +5,7 @@ from superdesk import get_resource_service
 from superdesk.signals import item_update, item_moved
 from superdesk.metadata.item import PUBLISH_STATES
 from apps.content import push_content_notification
+from apps.archive.common import get_item_expiry
 from flask import current_app, request
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,8 @@ def _set_picture_stage(item, desk_id):
             "stage": stage["_id"],
         }
     )
+    desk = get_resource_service("desks").find_one(req=None, _id=desk_id)
+    item["expiry"] = get_item_expiry(desk, stage)
 
 
 def _move_associated_picture(assoc, desk_id):
@@ -172,7 +175,8 @@ def _move_associated_picture(assoc, desk_id):
 
     updated_task = dict(picture.get("task") or {})
     updated_task.update({"desk": desk_id, "stage": stage["_id"]})
-    updates = {"task": updated_task}
+    desk = get_resource_service("desks").find_one(req=None, _id=desk_id)
+    updates = {"task": updated_task, "expiry": get_item_expiry(desk, stage)}
     archive_service.system_update(picture_id, updates, picture)
 
     updated = picture.copy()
