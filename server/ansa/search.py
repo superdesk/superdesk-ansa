@@ -149,6 +149,7 @@ def set_default_search_operator(params):
     if not text:
         return
     text = text.translate(SEARCH_TEXT_QUOTES)
+    params["searchtext"] = text
     if SEARCH_OPERATOR_RE.search(text):
         return
     tokens = SEARCH_TOKEN_RE.findall(text)

@@ -9,12 +9,15 @@ logger = logging.getLogger(__name__)
 
 def populate_renditions(renditions, item):
     """Collect removable media and return the view-image IDs kept for the legal archive."""
-    rendition_sets = [item.get("renditions") or {}]
-    rendition_sets.extend(
-        association["renditions"]
-        for association in (item.get("associations") or {}).values()
-        if association and association.get("renditions")
-    )
+    rendition_sets = []
+
+    def collect_renditions(current_item):
+        rendition_sets.append(current_item.get("renditions") or {})
+        for association in (current_item.get("associations") or {}).values():
+            if association:
+                collect_renditions(association)
+
+    collect_renditions(item)
     kept_media = {
         str(item_renditions["viewImage"]["media"])
         for item_renditions in rendition_sets
