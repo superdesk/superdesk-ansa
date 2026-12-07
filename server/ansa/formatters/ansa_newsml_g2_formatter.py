@@ -149,7 +149,7 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
         :param dict article:
         :param Element content_meta:
         """
-        hl = article.get("headline", "").strip()
+        hl = (article.get("headline") or "").strip()
         p = article.get("priority", 4)
         if p == 2 and "+++" not in hl and "++" in hl:
             hl = "++ {} ++".format(hl.replace("++", "").strip())
@@ -165,6 +165,7 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
             SubElement(content_meta, "description", {"role": "drol:altText"}).text = article["alt_text"]
 
     def _format_extra(self, article, content_meta):
+        """Format extra metadata with non-empty, trimmed, unique contributor names per role."""
         extra = article.get("extra", {})
 
         if extra.get("subtitle"):
@@ -186,9 +187,17 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
             ).text = get_text(extra["shorttitle"])
 
         for field, role in CONTRIBUTOR_MAPPING.items():
-            if extra.get(field):
+            value = extra.get(field)
+            names = value if isinstance(value, list) else [value]
+            seen = set()
+            for name in names:
+                if isinstance(name, (str, bytes)):
+                    name = name.strip()
+                if not name or name in seen:
+                    continue
+                seen.add(name)
                 elem = SubElement(content_meta, "contributor", {"role": "ctrol:{}".format(role)})
-                SubElement(elem, "name").text = extra[field]
+                SubElement(elem, "name").text = name
 
     def _format_sms(self, article, content_meta):
         if article.get("sms_message"):
@@ -226,8 +235,20 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
                 SubElement(contrib, "name").text = author.get("sub_label")
 
     def _format_creator(self, article, content_meta):
-        if article.get("byline"):
-            SubElement(content_meta, "by").text = article["byline"]
+        byline = article.get("byline")
+        if isinstance(byline, list):
+            # IPTC By-line is repeatable
+            names = []
+            for name in byline:
+                if isinstance(name, bytes):
+                    name = name.decode("utf-8", "replace")
+                if isinstance(name, str):
+                    name = name.strip()
+                if name and str(name) not in names:
+                    names.append(str(name))
+            byline = "/".join(names)
+        if byline:
+            SubElement(content_meta, "by").text = byline
 
     def _format_sign_off_sd(self, article, content_meta):
         if article.get("sign_off"):
@@ -542,7 +563,7 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
 
     def _format_place(self, article, content_meta):
         super()._format_place(article, content_meta)
-        for place in article.get("place", []):
+        for place in article.get("place") or []:
             if len(place.keys()) == 2 and place.get("name") and place.get("qcode"):  # suggested places from semantics
                 self._create_subject_element(content_meta, place["name"], place["qcode"], "cpnat:geoArea")
 
