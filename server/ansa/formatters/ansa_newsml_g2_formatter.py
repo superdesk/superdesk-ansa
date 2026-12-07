@@ -141,7 +141,6 @@ class ANSAPlainTextNewsMLG2Formatter(NewsMLG2Formatter):
         self._format_semantics(article, content_meta)
         self._format_keywords(article, content_meta)
         self._format_alt_text(article, content_meta)
-        self._format_headline(article, content_meta)
 
     def _format_headline(self, article, content_meta):
         """Appends the headline element to the contentMeta element

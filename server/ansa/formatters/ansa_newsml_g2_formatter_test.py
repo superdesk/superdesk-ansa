@@ -424,20 +424,22 @@ class ANSANewsmlG2FormatterTestCase(TestCase):
     async def test_headlines(self):
         content_meta = await self.format_content_meta()
         headlines = content_meta.findall(ns("headline"))
-        self.assertEqual(5, len(headlines))
+        self.assertEqual(4, len(headlines))
+        self.assertIsNone(headlines[0].get("role"))
+        self.assertEqual("This is a test headline", headlines[0].text)
         self.assertEqual("hld:subHeadline", headlines[1].get("role"))
         self.assertEqual("Subtitle text", headlines[1].text)
         self.assertEqual("hld:shortHeadline", headlines[2].get("role"))
         self.assertEqual("Short headline", headlines[2].text)
         self.assertEqual("hld:sms", headlines[3].get("role"))
         self.assertEqual("SMS message", headlines[3].text)
-        self.assertEqual("This is a test headline", headlines[4].text)
 
     async def test_headline_none(self):
         content_meta = await self.format_content_meta({"headline": None})
         headlines = content_meta.findall(ns("headline"))
-        self.assertEqual(5, len(headlines))
-        self.assertEqual("", headlines[-1].text or "")
+        self.assertEqual(4, len(headlines))
+        self.assertIsNone(headlines[0].get("role"))
+        self.assertEqual("", headlines[0].text or "")
 
     def test_headline_formatting(self):
         cases = [
